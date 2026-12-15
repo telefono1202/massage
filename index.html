@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>聊寓按摩小幫手</title>
+<meta name="theme-color" content="#1e3a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="按摩小幫手">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1914);--ink:light-dark(#17221c,#e9f2ec);--mut:light-dark(#5b6a61,#9db1a5);--line:light-dark(#dde7e0,#263a2f);--card:light-dark(#eff5f1,#18261f);--top:light-dark(#1e3a2e,#132a20);--skin:light-dark(#e8e2ea,#3a323f);
+--c13:#B7791F;--c14:#2C7A73;--c25:#B4566A;--c52:#7A62A8;--c19:#3E4E8C;--cbr:#5B6770;--acc:#2f7a57}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto 1fr auto;border-inline:1px solid var(--line)}
+:root[data-tab=map]{--top:#284a3b;--bg:light-dark(#f4f9f6,#111d17);--card:light-dark(#ffffff,#1b2a22)}
+:root[data-tab=fav]{--top:#335a49;--bg:light-dark(#ecf4ef,#13211a);--card:light-dark(#ffffff,#1e2e25)}
+:root[data-tab=log]{--top:#3e6a57;--bg:light-dark(#e5efe9,#15251d);--card:light-dark(#ffffff,#213328)}
+:root[data-tab=fix]{--top:#568a72;--bg:light-dark(#d7e7dd,#1a2d23);--card:light-dark(#ffffff,#283c30)}
+:root[data-tab=oil]{--top:#4a7a65;--bg:light-dark(#deeae3,#172920);--card:light-dark(#ffffff,#24372c)}
+body,header,nav{transition:background-color .3s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+header{background:var(--top);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 14px}
+header .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font:700 22px/1.1 "Noto Serif TC",serif;margin:0}
+#sync{font-size:14px;min-height:36px;padding:4px 14px;border-radius:99px;background:#ffffff1f;color:#fff;white-space:nowrap}
+.phase{display:flex;gap:6px;margin-top:12px}.phase[hidden]{display:none}
+.phase button{flex:1;min-height:40px;border-radius:12px;background:#ffffff14;color:#fff;font-size:15px}
+.phase button[aria-pressed=true]{background:#fff;color:#1e3a2e;font-weight:700}
+</style>
+<header>
+  <div class="row"><h1>聊寓按摩小幫手</h1><button id="sync" type="button">備份</button></div>
+  <div class="phase" id="phase">
+    <button data-p="n" aria-pressed="true">平常週</button><button data-p="pm" aria-pressed="false">經前一週</button><button data-p="pd" aria-pressed="false">經期中</button>
+  </div>
+</header>
+
+<style>
+main{overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 28px}
+section[hidden]{display:none}
+h2{font:700 20px/1.2 "Noto Serif TC",serif;margin:4px 0 12px}
+.sub{color:var(--mut);font-size:14px;margin:-6px 0 14px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:16px}
+.week button{display:grid;justify-items:center;gap:2px;padding:6px 0 8px;border-radius:12px;font-size:13px;color:var(--mut)}
+.week b{font-size:17px;color:var(--ink);font-weight:500}
+.week i{display:block;width:28px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.week i span{display:block;height:100%;background:var(--acc)}
+.week button[aria-current=true]{background:var(--card)}
+.week button.today b{color:var(--acc);font-weight:700}
+.daynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.daynav button{width:44px;height:44px;border-radius:12px;font-size:22px;color:var(--mut)}
+.daynav .t{text-align:center}
+.daynav .t strong{display:block;font-size:18px}
+.daynav .t span{font-size:13px;color:var(--mut)}
+.slot{background:var(--card);border-radius:18px;padding:14px 14px 6px;margin-bottom:12px}
+.slot.now{outline:2px solid var(--acc)}
+.slot h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;color:var(--mut);font-weight:500}
+.slot.now h3 span:first-child{color:var(--acc);font-weight:700}
+.task{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:56px;padding:8px 0;border-top:1px solid var(--line)}
+.slot h3+.task{border-top:0}
+.chk{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--mut);display:grid;place-items:center}
+.task.done .chk{background:var(--acc);border-color:var(--acc)}
+.task.done .chk::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+.task.done .tx{color:var(--mut);text-decoration:line-through}
+.tags{display:flex;gap:4px;flex:none}
+.tag{font-size:13px;font-weight:700;color:#fff;border-radius:7px;padding:1px 7px}
+.tx{flex:1;font-size:16px}
+.tx small{display:block;color:var(--mut);font-size:13px;text-decoration:none}
+.xdel{float:right;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin-left:6px}
+.rest{color:var(--mut);padding:10px 0 12px;font-size:15px}
+.flow{display:flex;align-items:center;gap:6px;margin:0 0 12px;flex-wrap:wrap}.flow[hidden]{display:none}.flow span{font-size:14px;color:var(--mut);margin-right:4px}.flow button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);font-size:15px;white-space:nowrap}.flow button[aria-pressed=true]{background:var(--c52);border-color:var(--c52);color:#fff;font-weight:700}.flow button[data-fl=lo][aria-pressed=true]{background:var(--c25);border-color:var(--c25)}
+.hint{white-space:pre-line;font-size:14px;color:var(--mut);background:var(--card);border-radius:14px;padding:12px 14px}
+</style>
+<main id="main">
+<section id="v-today">
+  <div class="week" id="week"></div>
+  <div class="daynav"><button id="prev" aria-label="前一天">‹</button><div class="t"><strong id="dTitle"></strong><span id="dSub"></span></div><button id="next" aria-label="後一天">›</button></div>
+  <div class="flow" id="flow" hidden><span>今天經血量</span><button data-fl="hi">量多・用 52</button><button data-fl="lo">量少・用 25</button></div>
+  <div id="slots"></div>
+  <p class="hint" id="phaseNote"></p>
+</section>
+
+<style>
+.views{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;background:var(--card)}
+.views::-webkit-scrollbar{display:none}
+.stage{position:relative;width:min(100%,62vh);margin-inline:auto}
+.views{aspect-ratio:1/1;background:#fffaf6!important;border:1px solid var(--line)}
+.views figcaption{color:#7a6262!important}
+.zw{width:100%;height:100%;overflow:auto;scrollbar-width:none}
+.zw::-webkit-scrollbar{display:none}
+.zw svg{width:calc(100% * var(--z,1))!important;height:calc(100% * var(--z,1))!important;max-width:none;flex:none}
+.zc{position:absolute;right:8px;top:8px;display:grid;gap:4px;justify-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent);border:1px solid var(--line);border-radius:14px;padding:4px}
+.zc button{width:44px;height:44px;border-radius:10px;font-size:26px;line-height:1}
+.zc button:disabled{opacity:.3}
+.zc span{font-size:12px;color:var(--mut)}
+.views figure{scroll-snap-align:start;margin:0;padding:8px 8px 0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;aspect-ratio:1/1}
+.views svg{display:block}
+.views figcaption{font-size:14px;color:var(--mut);padding:2px 0 8px}
+.vtabs{display:flex;gap:6px;margin:12px 0 14px;overflow-x:auto}
+.vtabs button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);font-size:15px;white-space:nowrap;padding:0 10px}
+.vtabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+svg .pt{cursor:pointer}
+svg .pt text{font-size:14px;font-weight:700;fill:#fff}
+svg .pt .hit{fill:transparent}.stage.placing svg .pt{pointer-events:none}
+svg .pt.fav text{font-weight:700}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.prow{aspect-ratio:1/1;display:grid;grid-template-rows:auto auto 1fr;align-content:start;gap:6px;width:100%;text-align:left;padding:14px;border-radius:18px;background:var(--card);overflow:hidden}
+.prow.add{border:2px dashed var(--line);background:none;place-content:center;text-align:center}.prow .plus{font-size:34px;line-height:1;color:var(--acc)}.prow .rule{font-weight:500;color:var(--acc)}
+#placeBar{display:none;align-items:center;gap:8px;background:var(--acc);color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:15px}#placeBar.on{display:flex}#placeBar span{flex:1}#placeBar button{min-height:40px;padding:0 12px;border-radius:10px;background:#ffffff26;color:#fff}
+.stage.placing .zw{cursor:crosshair;outline:3px solid var(--acc);outline-offset:-3px;border-radius:18px}
+.cu{background:#fffaf6;border:1px solid var(--line);border-radius:16px;margin-top:14px;overflow:hidden}.cu svg{display:block;width:100%;height:auto}
+.steps{display:grid;gap:8px;margin-top:10px}.steps div{display:flex;gap:10px;font-size:15px;line-height:1.5}.steps i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--card);color:var(--acc);font-style:normal;font-weight:700;font-size:13px;display:grid;place-items:center}
+.fm{display:grid;gap:12px;margin-top:12px}.fm label{display:grid;gap:4px;font-size:14px;color:var(--mut)}.fm input,.fm select,.fm textarea{font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}.fm textarea{min-height:72px;margin:0}.oilck{display:flex;flex-wrap:wrap;gap:6px}.oilck label{display:flex;align-items:center;gap:6px;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:40px}.oilck input{min-height:0;width:18px;height:18px}.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.danger{color:#b4233c!important;border-color:#e8b9c3!important}
+.prow .top{display:flex;justify-content:space-between;align-items:center}
+.prow .nm{font:700 22px/1.15 "Noto Serif TC",serif}
+.prow small{font-size:14px;line-height:1.45;color:var(--mut);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.dots{display:flex;gap:3px}
+.dots i{width:10px;height:10px;border-radius:50%}
+.star{font-size:20px;color:var(--mut)}
+.star.on{color:var(--acc)}
+</style>
+<section id="v-map" hidden>
+  <h2>按摩部位</h2>
+  <p class="sub">點圖上的點，看怎麼找、怎麼按。左右滑切換圖。</p>
+  <div id="placeBar" role="status"><span id="placeTx"></span><button id="placeCancel">取消</button></div>
+  <div class="stage"><div class="views" id="views"></div><div class="zc" aria-label="縮放"><button id="zin" aria-label="放大">+</button><span id="zlv">1×</span><button id="zout" aria-label="縮小">−</button></div></div>
+  <div class="vtabs" id="vtabs"></div>
+  <div class="plist" id="plist"></div>
+</section>
+
+<style>
+.deck{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,360px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.fcard{scroll-snap-align:center;background:var(--card);border-radius:22px;padding:18px;display:grid;gap:10px;align-content:start}
+.fcard h3{margin:0;font:700 26px/1.1 "Noto Serif TC",serif}
+.fcard .where{font-size:16px}
+.fcard .how{font-size:15px;color:var(--mut)}
+.below{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-top:8px}
+.mynote{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px dashed var(--k)}
+.mynote b{font-size:13px;color:var(--k)}
+.mynote p{margin:2px 0 6px;white-space:pre-wrap}
+.mynote button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}
+textarea{width:100%;min-height:120px;font:16px/1.5 inherit;font-family:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:12px 0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ring{justify-self:center;width:170px;height:170px;border-radius:50%;display:grid;place-items:center;position:relative;margin:6px 0}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .n{font:700 46px/1 "Noto Sans TC",sans-serif}
+.ring .l{font-size:13px;color:var(--mut);margin-top:4px;text-align:center}
+.big{min-height:52px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:17px;width:100%}
+.big.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.empty{text-align:center;padding:40px 16px;color:var(--mut)}
+.empty svg{width:120px;margin-bottom:10px}
+.deckctl{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mut);font-size:14px}
+.deckctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);font-size:20px}
+</style>
+<section id="v-fav" hidden>
+  <h2>我的收藏</h2>
+  <p class="sub">想多練的穴位放這裡。排隊、等車時滑一張，跟著計時按。</p>
+  <div id="favBox"></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.kpi{background:var(--card);border-radius:16px;padding:12px}
+.kpi b{display:block;font-size:30px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+.rng{display:flex;gap:6px;margin:0 0 12px}
+.rng button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);font-size:14px}
+.rng button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bars{display:grid;gap:8px;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.6em;align-items:center;gap:8px;font-size:15px}
+.bar .tr{height:14px;background:var(--card);border-radius:7px;overflow:hidden;display:flex}
+.bar .tr i{display:block;height:100%}
+.bar em{font-style:normal;text-align:right;color:var(--mut);font-size:14px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:4px 0 16px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.grid30{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-bottom:6px}
+.grid30 i{aspect-ratio:1;border-radius:5px;background:var(--card)}
+h4{margin:22px 0 10px;font-size:16px}
+.note{font-size:15px;background:var(--card);border-radius:14px;padding:12px 14px}
+</style>
+<section id="v-log" hidden>
+  <h2 id="logTitle">我的紀錄</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="rng" id="rng"><button data-r="7" aria-pressed="false">7 天</button><button data-r="30" aria-pressed="true">30 天</button><button data-r="90" aria-pressed="false">90 天</button></div>
+  <h4 style="margin-top:6px">哪些部位按最多</h4>
+  <div class="bars" id="bars"></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>照週曆做</span><span><i style="background:var(--c19)"></i>收藏練習</span></div>
+  <p class="note" id="lowNote"></p>
+  <h4>最常處理的困擾</h4>
+  <div class="bars" id="fixBars"></div>
+  <h4>每支油用了幾次</h4>
+  <div class="bars" id="oilBars"></div>
+  <h4>最近 30 天</h4>
+  <div class="grid30" id="g30"></div>
+  <p class="sub" style="margin:0">顏色越深，那天完成越多項。</p>
+</section>
+
+<style>
+.oil{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:10px;border-left:6px solid var(--k)}
+.oil h3{margin:0;font-size:18px}
+.oil h3 span{color:var(--k);margin-right:6px}
+.oil p{margin:6px 0 0;font-size:15px}
+.oil p b{color:var(--mut);font-weight:500;margin-right:6px}
+.warn{font-size:14px;margin-top:8px;padding:8px 10px;border-radius:10px;background:light-dark(#fbeef1,#3a2229);color:light-dark(#7a2338,#f3c2cd)}
+.hair.ding{animation:ding .6s 4}@keyframes ding{50%{background:var(--acc);color:#fff}}
+.hair{background:var(--card);border-radius:18px;padding:14px 16px;margin-top:6px}.hair h3{margin:0;font-size:18px}.hair ol{margin:0 0 12px;padding-left:1.3em;display:grid;gap:6px;font-size:15px}
+.gen{font-size:15px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+</style>
+<style>
+.fixg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fixt{display:grid;gap:4px;align-content:start;text-align:left;min-height:104px;padding:14px;border-radius:18px;background:var(--card);position:relative}
+.fixt b{font-size:17px;line-height:1.3}.fixt small{font-size:13px;color:var(--mut)}.fixt .dots{margin-top:4px}
+.fixt .fs{position:absolute;right:10px;top:8px;color:var(--acc);font-size:16px}
+.fx h4{margin:16px 0 6px;font-size:14px;color:var(--mut);font-weight:500}
+.fx .prow2{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--card);margin-bottom:6px;font-size:16px}
+.fx .prow2 small{display:block;color:var(--mut);font-size:13px}.fx .prow2 .go{margin-left:auto;color:var(--mut)}
+.fx ol{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:15px}
+.src{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:1px 8px;color:var(--mut);margin-top:6px}
+</style>
+<section id="v-fix" hidden>
+  <h2>想解決什麼？</h2>
+  <p class="sub">選一個困擾，看用哪支油、按哪裡。內容整理自聊寓 Threads、IG 的說法和客人回饋。</p>
+  <div class="fixg" id="fixg"></div>
+  <p class="sub" style="margin-top:14px">這些是保養建議，不是治療。卡片最下面寫了什麼情況要看醫生。</p>
+</section>
+
+<section id="v-oil" hidden>
+  <h2>油與工具</h2>
+  <div class="gen"><b>通用提醒</b>：每個部位約 3–5 滴，第一次先抹手臂內側測試。25、52、19 含佛手柑，14 含葡萄柚，所以都排晚上，塗過的地方隔天避免直曬。擦了起疹子或發癢先停用，改天在手臂內側小範圍再試，一直沒退就看醫生。品牌的順序是先 14 清濕氣、再 13 補。按摩是保養，身體不適請看醫師。</div>
+  <div id="oils"></div>
+  <div class="hair" id="hair">
+    <h3>梳油頭</h3>
+    <p class="sub" style="margin:4px 0 10px">約 30 分鐘，品牌建議週五晚上做。依體質選：常吹冷氣、怕冷選 13；濕氣重、易累、水腫選 14；壓力大、想很多選 19。</p>
+    <ol>
+      <li>用梳子把頭髮梳開，頭皮稍微梳鬆。</li>
+      <li>把油均勻分布在頭皮上，用手抹開按摩（可用頭皮上藥器）。</li>
+      <li>用撥筋棒、牛角梳或刮痧工具梳整顆頭：中間分線，左邊從前額髮際梳到頭頂百會（Z 字來回撥），由前到後、再由後到前各 5 遍，再換右邊。</li>
+      <li>用指腹把整顆頭按一遍。</li>
+      <li>在百會上方五指憑空抓氣約 5 下（品牌說這步很關鍵）。</li>
+      <li>靜置 15～20 分鐘再洗頭。</li>
+      <li>洗完把頭皮吹乾，不要包頭；整個過程不要吹到風。</li>
+    </ol>
+    <button class="big" id="hairGo">開始靜置計時 15 分鐘</button>
+    <p class="sub" style="margin:10px 0 0">「不吹風」「抓氣」是品牌依中醫和能量觀點的建議。頭痛常常發生或突然很痛，先看醫生。</p>
+  </div>
+  <p class="sub" style="margin-top:14px">部位是依成分和網路上中醫、芳療的常見建議整理，不是品牌官方指示。</p>
+</section>
+</main>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font-size:12px;color:var(--mut);min-height:56px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--acc);font-weight:700}
+.sheet{position:fixed;inset:0;display:none;z-index:9}
+.sheet.open{display:block}
+.sheet .bg{position:absolute;inset:0;background:#0007}
+.sheet .pan{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:88%;overflow-y:auto;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sh h3{margin:0;font:700 28px/1.1 "Noto Serif TC",serif}
+.sh .grp{font-size:14px;color:var(--mut)}
+.favbtn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);white-space:nowrap}
+.favbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.kv{margin:14px 0 0;display:grid;gap:10px}
+.kv div{font-size:16px}
+.kv b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.ochips{display:flex;flex-wrap:wrap;gap:6px}
+.ochips span{color:#fff;border-radius:8px;padding:2px 9px;font-size:14px}
+.cnt{font-size:14px;color:var(--mut);text-align:center;margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#toast.on{opacity:1}
+</style>
+<nav id="nav">
+  <button data-v="today" aria-current="page"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg>今天</button>
+  <button data-v="map"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M7 10c3-1.5 7-1.5 10 0M12 9v6M12 15l-3 6M12 15l3 6"/><circle cx="18" cy="13" r="1.6"/></svg>部位</button>
+  <button data-v="fav"><svg viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/></svg>收藏</button>
+  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>紀錄</button>
+  <button data-v="fix"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>想解決</button>
+  <button data-v="oil"><svg viewBox="0 0 24 24"><path d="M10 3h4v3h-4zM9 6h6l1 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9z"/><path d="M12 12c-1.5 2-1.5 3.5 0 4.5 1.5-1 1.5-2.5 0-4.5z"/></svg>油</button>
+</nav>
+</div>
+
+<div class="sheet" id="sheet"><div class="bg" id="sheetBg"></div><div class="pan" id="pan" role="dialog" aria-modal="true"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const OIL={
+ '13':{n:'No.13 氣場補充暖暖',k:'--c13',use:'補氣暖身、手腳容易冰冷時的日常保養',when:'早上出門前、洗完澡、走一天腳累時；快感冒時擦喉嚨、胸口、後背',where:'腳底湧泉、小腿、手腳、肩頸；快感冒時加喉嚨、胸口、後背',how:'出門前 3 分鐘，腳底往腳趾推，小腿往上推；可搭配刮痧板或刷子刮腿和背',hair:1,warn:'含艾草，孕婦禁用。'},
+ '14':{n:'No.14 氣循流轉自在',k:'--c14',use:'消暑利濕、提升代謝、消水腫',when:'白天或晚上，配經絡刷；睡前擦可能常跑廁所，先在白天試試看',where:'腹部、腿',how:'腿一律往心臟方向推；腹部先抹油再刷。剛洗完熱水澡別馬上擦，刺激感會比較強',hair:1,warn:'含葡萄柚，塗過處隔天避免直曬。氣虛、脾虛、腎虛的人少量、小範圍用。腎功能不全勿用。'},
+ '25':{n:'No.25 愛吾溫暖循環',k:'--c25',use:'平常（非經期）的暖宮保養',when:'晚上洗完澡、睡前；經前一週改每天',where:'正面下腹（關元）、背面下腰（八髎）；想加強可擦胸部、屁股；也可按三陰交、血海',how:'濃度較高，局部擦就好；下腹順時針畫圈，穴位壓 5–10 秒',warn:'含佛手柑，晚上用、隔天避免直曬。有肌瘤、肌腺症、巧克力囊腫、乳房疾病的人，品牌建議改用 52。'},
+ '52':{n:'No.52 撫愛溫柔呵護',k:'--c52',use:'25 的溫和版、沒有熱感，月經來時用',when:'經期中每晚；量多、會經痛時特別適合',where:'下腹、後腰、肩頸、八髎；也可按摩胸部或當香水',how:'只用手掌輕撫，不重壓、不刷',mix:'用荷荷芭油稀釋：身體或胸部按摩 1:1（例如 5ml 加 5ml）；臉部按摩 1:2～2.5，或 10ml 基底油加 1～3 滴',warn:'含佛手柑，晚上用。孕婦避免使用。'},
+ '19':{n:'No.19 氣場修護安定',k:'--c19',use:'睡前放鬆、安定',when:'睡前',where:'耳下頸部、胸口膻中、腳底湧泉；手腕內關、神門',how:'2–3 滴雙腕互揉，擦完搭配深呼吸聞香氣，再按穴位',hair:1,warn:'含佛手柑，塗過處隔天避免直曬。'},
+ 'br':{n:'腹愁者經絡刷',k:'--cbr',use:'腹部、腿、頭皮按摩',when:'晚上，飯後至少隔 1 小時',where:'大刷：肚臍周圍、腿；小刷：頭皮、肩頸',how:'抹油後繞肚臍由小圈到大圈，順時針 10–15 分鐘，力道不痛；刷肚子搭配 14',warn:'經期、懷孕、腹部術後或肚子不適時不刷。'}
+};
+const PT={
+ tz:{n:'膻中',g:'胸口',v:0,x:100,y:118,lx:178,o:['19'],f:'兩乳頭連線的中點，胸骨正中央',h:'指腹輕壓、慢慢畫小圈，配合深呼吸',s:8},
+ rq:{n:'繞臍',g:'腹部',v:0,x:100,y:168,lx:178,o:['br','14'],f:'以肚臍為中心，由小圈往外擴',h:'抹 14 後用經絡刷順時針刷 10–15 分鐘',s:10},
+ xf:{n:'下腹',g:'腹部',v:0,x:100,y:196,lx:178,o:['25','52'],f:'肚臍下方約三到四指的一片區域',h:'整個手掌順時針畫圈；經期只輕撫',s:10},
+ gy:{n:'關元',g:'腹部',v:0,st:{x:100,y:168,n:'肚臍'},fn:4,x:100,y:214,lx:22,o:['25','52'],f:'肚臍正下方約四指寬',h:'手掌貼住順時針畫圈到溫熱；經期只輕撫',s:10},
+ eq:{n:'耳下頸部',g:'胸口',v:0,x:112,y:60,lx:178,o:['19','13'],f:'耳垂下方沿著脖子側邊到頸根',h:'指腹由耳下往鎖骨方向輕推，擦完聞一下香氣',s:8},
+ hl:{n:'喉嚨',g:'胸口',v:0,x:100,y:74,lx:22,o:['13'],f:'脖子前面一整圈',h:'快感冒或喉嚨乾癢時薄擦一圈',s:6},
+ fj:{n:'髮際線',g:'頭',v:0,x:100,y:20,lx:22,o:['13','14','19'],f:'額頭上緣一整圈髮際',h:'梳油頭的起點；平常可沿髮際線輕按一圈',s:8},
+ xh:{n:'血海',g:'腿',v:0,st:{x:116,y:285,n:'膝蓋骨內上緣'},fn:3,x:112,y:268,lx:178,o:['25'],f:'屈膝時，膝蓋骨內上緣往上三指',h:'拇指按壓 5–10 秒，放鬆再壓',s:8},
+ dt:{n:'大腿',g:'腿',v:0,x:84,y:250,lx:22,o:['14'],f:'膝蓋到大腿根部',h:'雙手由膝蓋往上推向腹股溝',s:10},
+ xt:{n:'小腿',g:'腿',v:0,x:84,y:330,lx:22,o:['13'],f:'腳踝到膝蓋後方',h:'由腳踝往膝蓋方向推',s:10},
+ hj:{n:'後頸',g:'肩頸背',v:1,x:100,y:64,lx:178,o:['13','19'],f:'後頸髮際線到頸根',h:'四指由上往下輕推',s:8},
+ jj:{n:'肩頸',g:'肩頸背',v:1,x:76,y:80,lx:22,o:['52'],f:'脖子根部到肩膀上緣',h:'手掌包住肩膀，由頸往肩推開',s:8},
+ sy:{n:'腎俞・後腰',g:'肩頸背',v:1,st:{x:100,y:170,n:'脊椎（與肚臍同高）'},fn:2,x:113,y:170,lx:178,o:['25','52'],f:'與肚臍同高，脊椎兩旁約兩指寬',h:'雙手搓熱後貼住後腰，上下輕擦到溫熱',s:10},
+ sg:{n:'八髎',g:'肩頸背',v:1,x:100,y:206,lx:178,o:['25','52'],f:'尾椎以上、腰椎以下的薦骨上，左右各四個凹陷（上、次、中、下髎）',h:'雙手搓熱貼住來回擦到溫熱，或指腹沿凹陷由上往下按',s:10},
+ sb:{n:'上背',g:'肩頸背',v:1,x:88,y:116,lx:22,o:['13'],f:'兩側肩胛骨之間',h:'快感冒時擦，請人幫忙或用刮痧板由上往下刮',s:8},
+ bh:{n:'百會',g:'頭',v:1,x:100,y:12,lx:178,o:['13','14','19'],f:'兩耳尖往上連線，和頭頂正中線的交點',h:'梳油頭時從前額髮際梳到這裡；平常可用指腹輕按',s:8},
+ yq:{n:'湧泉',g:'腳',v:2,x:112,y:152,lx:40,o:['13','19'],f:'腳趾彎曲時，腳底前三分之一凹下去的地方',h:'拇指往腳趾方向推，或按壓 5–10 秒',s:8},
+ sj:{n:'三陰交',g:'腳',v:3,st:{x:238,y:312,n:'內踝尖'},fn:4,x:232,y:250,lx:300,o:['25'],f:'內踝尖往上四指，脛骨後緣',h:'拇指按壓 5–10 秒；孕期不要按',s:8},
+ sm:{n:'神門',g:'手腕',v:4,x:244,y:320,lx:330,o:['19'],f:'手腕橫紋上，小指側的凹陷處',h:'拇指輕按 5–8 秒，配合吐氣',s:8},
+ ng:{n:'內關',g:'手腕',v:4,st:{x:205,y:325,n:'腕橫紋'},fn:3,x:205,y:362,lx:330,o:['19'],f:'手腕橫紋往手肘方向三指，兩條筋中間',h:'拇指按壓 5–8 秒，左右手交替',s:8}
+};
+const NOTE_DEF={
+ '25':'平常（非經期）用 25 暖宮；經期中如果量少、下不來，也可以擦 25（催經）。濃度較高，局部擦就好。',
+ '52':'月經來時用 52，量多、會經痛的人特別適合。有肌瘤、肌腺症、巧克力囊腫、乳房疾病的人，品牌建議用 52 不用 25。'
+};
+const NOTE_FIX={'25':'如果有可能懷孕，先確認再擦；經期延遲很久請看醫師。','52':''};
+const VIEWS=['正面','背面','腳底','內踝','手腕（掌心面）'];
+const SLOTS=[['m','早上'],['e','晚上'],['b','睡前']];
+const FIX=[
+ {id:'cold',n:'手腳冰冷・怕冷',sub:'冷氣房、溫差大',o:['13'],area:'腳底・小腿',p:['yq','xt'],slot:'m',when:'早上出門前、睡前',how:['出門前 3 分鐘，腳底往腳趾推、小腿往上推','睡前泡腳後擦手腳，稍微按摩或刮一刮'],src:'品牌說法＋客人回饋',doc:'手腳冰冷伴隨發麻、顏色發白發紫，或怎麼做都改善不了，請看醫生。'},
+ {id:'neck',n:'肩頸痠痛・落枕',sub:'久坐、轉頭會拉扯',o:['13','14'],area:'後頸・肩頸・上背',p:['hj','jj','sb'],slot:'e',when:'洗完澡、睡前',how:['擦後頸到肩膀，手掌包住肩膀由頸往肩推開','用小刷或刮痧板由上往下刮；怕冷用 13，覺得悶重用 14'],src:'品牌說法＋客人回饋',doc:'痛到轉不了頭、手臂發麻無力，或是受傷後才開始痛，請看醫生。'},
+ {id:'flu',n:'快感冒・冷氣房',sub:'喉嚨乾癢、怕風',o:['13'],area:'脖子・胸口・後背',p:['hl','tz','sb','eq'],slot:'b',when:'覺得快感冒時、進冷氣房前',how:['脖子一整圈、胸口、後背薄擦一層','冷氣房裡手腳冰冷時隨時補擦'],src:'品牌說法',doc:'發燒、呼吸喘，或咳嗽超過一週，請看醫生。'},
+ {id:'swell',n:'水腫・身體沉重',sub:'下雨天、腿腫',o:['14','br'],area:'腿・肚子',p:['dt','xt','rq'],slot:'m',when:'白天（睡前擦可能一直跑廁所）',how:['腿由腳踝往上推到大腿根','抹油後用大刷繞肚臍順時針刷 10 分鐘'],src:'品牌說法＋客人回饋',doc:'單腳突然腫起來、按下去凹很久不回彈，或伴隨喘，請馬上就醫。'},
+ {id:'sleep',n:'睡不好',sub:'淺眠、難入睡',o:['19'],area:'耳下頸部・胸口・腳底',p:['eq','tz','yq','ng','sm'],slot:'b',when:'睡前',how:['耳下頸部、胸口、腳底各擦一點','雙腕互揉後深呼吸聞香氣，再按內關、神門各 5–8 秒'],src:'品牌說法',doc:'失眠超過一個月，或已經影響白天精神，請看醫生。'},
+ {id:'mind',n:'壓力大・想太多',sub:'腦袋停不下來',o:['19'],area:'頭皮・手腕',p:['bh','fj','ng','sm'],slot:'b',when:'睡前、週五晚上',how:['用 19 梳油頭（步驟在「油」分頁）','雙腕互揉，慢慢深呼吸三次'],src:'品牌說法',doc:'情緒低落或焦慮超過兩週、影響生活，請找醫生或身心科。'},
+ {id:'gut',n:'脹氣・排便不順',sub:'肚子悶、卡卡的',o:['14','br'],area:'肚子',p:['rq'],slot:'e',when:'飯後至少隔 1 小時',how:['抹 14 後用大刷繞肚臍順時針刷 10–15 分鐘，由小圈到大圈','力道不痛就好；經期、懷孕時不刷'],src:'品牌說法＋客人回饋',doc:'肚子劇痛、有血便，或體重莫名下降，請看醫生。'},
+ {id:'cycle',n:'經期不順・量少',sub:'週期亂、遲遲不來',o:['25'],area:'下腹・後腰・腳踝內側',p:['gy','sg','sj'],slot:'e',when:'平常（非經期）晚上，持續擦',how:['下腹順時針畫圈，後腰八髎擦到溫熱','三陰交按壓 5–10 秒；孕期不要按'],src:'品牌說法（多為個案分享）',doc:'超過三個月沒來，或有可能懷孕，請先看醫生；有可能懷孕先確認再擦 25。'},
+ {id:'cramp',n:'經痛・腰痠',sub:'經期中、經前',o:null,area:'下腹・後腰',p:['xf','sy','sg'],slot:'e',when:'經期中、經前一週',how:['手掌輕撫下腹和後腰，痛的時候可以擦厚一點','經期中不刷、不用 14'],src:'品牌說法＋客人回饋',doc:'痛到要請假、吃止痛藥也沒用，或經血量突然變很多，請看婦產科。'},
+ {id:'head',n:'頭痛',sub:'冷氣頭痛、下雨頭重',o:['13','14'],area:'頭皮・後頸',p:['bh','fj','hj'],slot:'e',when:'頭開始痛時、週五晚上',how:['照「油」分頁的梳油頭步驟：冷氣、溫差頭痛用 13，下雨身體重用 14','靜置 15–20 分鐘再洗頭，洗完把頭皮吹乾'],src:'品牌說法',doc:'突然劇烈頭痛、伴隨嘔吐或手腳無力，或頭痛越來越頻繁，請馬上就醫。'}
+];
+const FIXM=Object.fromEntries(FIX.map(f=>[f.id,f]));
+const fixOil=(f,fl)=>f.o||(fl==='lo'?['25']:['52']);
+const PH={n:'平常週',pm:'經前一週',pd:'經期中'};
+const PNOTE={n:'平常週：早上 13 暖腳，晚上 14＋刷和 25 輪流，睡前 19 隔天一次。品牌的順序是先 14 清、再 13 補。',pm:'經前一週：晚上每天 25，一、三、五再加 14＋刷（輕力），睡前每天 19。',pd:'經期中：晚上依經血量選 52（量多）或 25（量少、下不來），停刷、停 14；睡前 19 看狀況。'};
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const WD='日一二三四五六';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function plan(date,ph,fl){
+  const i=(date.getDay()+6)%7, T=(o,t,p,s)=>({o,t,p,s});
+  const m=i<5?[T(['13'],'腳底・小腿',['yq','xt'],'出門前 3 分鐘')]:[];
+  let e=[],b=[];
+  const brN='飯後隔 1 小時；睡前擦可能常跑廁所，可先白天試';
+  const br=(s,leg)=>T(['14','br'],s,leg?['rq','dt']:['rq'],brN);
+  const n19=T(['19'],'耳下頸部・胸口・腳底',['eq','tz','yq'],'擦完聞香氣');
+  if(ph==='n'){
+    e=[[br('腹部 10 分')],[T(['25'],'下腹・後腰',['gy','sg'],'局部擦')],[br('腹部 10 分')],[T(['25'],'下腹・膝蓋內側',['gy','xh'],'局部擦')],[br('腹部 10 分')],[br('腹部＋大腿・刷 15 分',1)],[T(['25'],'下腹',['gy'],'輕鬆抹')]][i];
+    if([1,3,5,6].includes(i))b=[n19];
+  }else if(ph==='pm'){
+    e=[T(['25'],'下腹・後腰・腳踝內側',['gy','sg','sj'],'局部擦')];
+    if([0,2,4].includes(i))e.push(T(['14','br'],'腹部輕力刷',['rq'],'力道放輕；睡前擦可能常跑廁所'));
+    b=[n19];
+  }else{
+    e=fl==='lo'?[T(['25'],'下腹・後腰（量少）',['gy','sg'],'局部擦；停刷、停 14')]:[T(['52'],'下腹・後腰（量多）',['xf','sy'],'手掌輕撫；停刷、停 14')];
+    b=[{...n19,s:'看狀況，不勉強'}];
+  }
+  const out={m,e,b};
+  const ex=(S.days[ymd(date)]||{}).extra||[];
+  out.x=ex.filter(id=>FIXM[id]).map(id=>{const f=FIXM[id],o=fixOil(f,fl);return {o,t:f.area,p:f.p,s:'想解決：'+f.n,key:'x-'+o.join('')+'-'+id}});
+  for(const[k]of SLOTS)out[k].forEach(t=>t.key=k+'-'+t.o.join('')+'-'+t.p.join(''));
+  return out;
+}
+
+/* ---------- storage ---------- */
+const LK='lyApp1';
+let S={phase:'n',fav:[],days:{},notes:{},cp:{}};
+try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r&&typeof r==='object')S=Object.assign(S,r)}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+let db=null,base=null,live=false;
+const queue={};
+function put(id,obj){
+  saveLocal();
+  if(!live)return;
+  const run=()=>db.doc(base+'/'+id).set(obj).catch(()=>setSync('err'));
+  queue[id]=(queue[id]||Promise.resolve()).then(run);
+}
+const docOf=d=>S.days[d]||(S.days[d]={done:{},press:{}});
+function setSync(m){return;const el=$('#sync');el.textContent={live:'已同步',local:'只存在這台裝置',err:'同步失敗，稍後再試',wait:'連線中…'}[m]}
+
+async function connect(){
+  const to=setTimeout(()=>{if(!live)setSync('local')},10000);
+  try{
+    db=await window.claude?.use?.('db');
+    const u=await window.claude?.use?.('user');
+    if(!db||!u){clearTimeout(to);setSync('local');return}
+    const id=await u.id();
+    base='data/users/'+id;
+    let first=true;
+    db.collection(base).onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+      clearTimeout(to);
+      const seen=new Set(),cps={};
+      for(const d of snap.docs){
+        const k=d.id, v=d.data()||{};seen.add(k);
+        if(k==='fav')S.fav=Array.isArray(v.ids)?v.ids.filter(x=>PT[x]||/^c[a-z0-9]{4,16}$/.test(x)):[];
+        else if(k==='fixfav'){S.fixFav=Array.isArray(v.ids)?v.ids.filter(x=>FIXM[x]):[]}
+        else if(k==='set'){if(PH[v.phase])S.phase=v.phase;if(v.flow==='hi'||v.flow==='lo')S.flow=v.flow}
+        else if(k==='notes'){S.notes={};for(const o of Object.keys(NOTE_DEF))if(typeof v[o]==='string')S.notes[o]=v[o]}
+        else if(k.startsWith('cp-')){cps[k.slice(3)]=v}
+        else if(k.startsWith('d-'))S.days[k.slice(2)]={done:Object.assign({},v.done||{}),press:Object.assign({},v.press||{}),phase:v.phase,flow:v.flow,extra:Array.isArray(v.extra)?v.extra.filter(x=>typeof x==='string').slice(0,20):undefined};
+      }
+      if(first&&!(snap.metadata&&snap.metadata.fromCache)){
+        first=false;live=true;
+        // 第一次連上：把這台裝置先前只存在本機的紀錄補上去
+        for(const[d,v]of Object.entries(S.days))if(!seen.has('d-'+d))put('d-'+d,v);
+        if(!seen.has('fav')&&S.fav.length)put('fav',{ids:S.fav});
+        if(!seen.has('fixfav')&&(S.fixFav||[]).length)put('fixfav',{ids:S.fixFav});
+        if(!seen.has('notes')&&Object.keys(S.notes||{}).length)put('notes',S.notes);
+        for(const[k,v]of Object.entries(S.cp||{}))if(!seen.has('cp-'+k)){cps[k]=v;db.doc(base+'/cp-'+k).set(v).catch(()=>{})}
+      }
+      if(!snap.metadata||!snap.metadata.fromCache||Object.keys(cps).length){S.cp=cps;applyCP()}
+      if(live)setSync('live');
+      saveLocal();render();
+    },()=>{clearTimeout(to);setSync('err')});
+  }catch(e){clearTimeout(to);setSync('local')}
+}
+
+/* ---------- today ---------- */
+let sel=new Date();sel.setHours(0,0,0,0);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const nowSlot=()=>{const h=new Date().getHours();return h<12?'m':h<21?'e':'b'};
+const phaseOf=ds=>(S.days[ds]&&S.days[ds].phase)||S.phase;
+const flowOf=ds=>(S.days[ds]&&S.days[ds].flow)||S.flow||'hi';
+const tags=o=>o.map(k=>`<span class="tag" style="background:var(${OIL[k].k})">${k==='br'?'刷':k}</span>`).join('');
+function dayRatio(ds){const p=plan(parse(ds),phaseOf(ds),flowOf(ds));const all=[...p.m,...p.e,...p.b,...p.x];if(!all.length)return 0;const dn=(S.days[ds]||{}).done||{};return all.filter(t=>dn[t.key]).length/all.length}
+
+function renderToday(){
+  const ds=ymd(sel), isT=ds===ymd(today());
+  const mon=addD(sel,-((sel.getDay()+6)%7));
+  $('#week').innerHTML=[...Array(7)].map((_,i)=>{const d=addD(mon,i),k=ymd(d);
+    return `<button data-d="${k}" aria-current="${k===ds}" class="${k===ymd(today())?'today':''}">${WD[d.getDay()]}<b>${d.getDate()}</b><i><span style="width:${Math.round(dayRatio(k)*100)}%"></span></i></button>`}).join('');
+  $('#dTitle').textContent=isT?'今天':(sel.getMonth()+1)+'/'+sel.getDate()+'（'+WD[sel.getDay()]+'）';
+  const ph=phaseOf(ds), p=plan(sel,ph,flowOf(ds)), dn=(S.days[ds]||{}).done||{};
+  const all=[...p.m,...p.e,...p.b,...p.x];
+  $('#dSub').textContent=(isT?(sel.getMonth()+1)+'/'+sel.getDate()+'（'+WD[sel.getDay()]+'）・':'')+PH[ph]+'・完成 '+all.filter(t=>dn[t.key]).length+' / '+all.length;
+  const ns=isT?nowSlot():'';
+  const order=(isT?[...SLOTS.filter(s=>s[0]===ns),...SLOTS.filter(s=>s[0]!==ns)]:SLOTS.slice()).concat(p.x.length?[['x','另外加的']]:[]);
+  $('#slots').innerHTML=order.map(([k,l])=>{
+    const ts=p[k];
+    return `<div class="slot ${k===ns?'now':''}"><h3><span>${l}${k===ns?'・現在':''}</span><span>${ts.filter(t=>dn[t.key]).length}/${ts.length}</span></h3>`+
+    (ts.length?ts.map(t=>`<button class="task ${dn[t.key]?'done':''}" data-k="${t.key}"><span class="chk"></span><span class="tags">${tags(t.o)}</span><span class="tx">${t.t}${k==='x'?`<span class="xdel" data-xdel="${t.key.split('-')[2]}" role="button" aria-label="移除">移除</span>`:''}<small>穴位：${t.p.map(x=>PT[x].n).join('、')}${t.s?'<br>'+t.s:''}</small></span></button>`).join(''):'<div class="rest">休息</div>')+'</div>'}).join('');
+  $('#flow').hidden=ph!=='pd';document.querySelectorAll('#flow button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fl===flowOf(ds)));
+  $('#phaseNote').textContent=PNOTE[ph]+(ph==='n'?'':'\n25：'+note('25')+'\n52：'+note('52'));
+}
+const note=k=>(S.notes&&typeof S.notes[k]==='string')?S.notes[k]:NOTE_DEF[k];
+const noteBox=k=>NOTE_DEF[k]?`<div class="mynote" style="--k:var(${OIL[k].k})"><b>No.${k} 我的註記</b><p>${esc(note(k))}</p>${NOTE_FIX[k]?`<p style="font-size:14px;color:var(--mut)">${NOTE_FIX[k]}</p>`:''}<button data-edit="${k}">修改文字</button></div>`:'';
+function renderOils(){$('#oils').innerHTML=Object.entries(OIL).map(([k,o])=>`<div class="oil" style="--k:var(${o.k})"><h3><span>${k==='br'?'刷':k}</span>${o.n.replace(/^No\.\d+ /,'')}</h3><p><b>用途</b>${o.use}</p><p><b>時機</b>${o.when}</p><p><b>部位</b>${o.where}</p><p><b>手法</b>${o.how}</p>${o.mix?`<p><b>稀釋</b>${o.mix}</p>`:''}${o.hair?'<p><b>梳油頭</b>也可以用來梳油頭，見下方步驟</p>':''}${noteBox(k)}${o.warn?`<div class="warn">${o.warn}</div>`:''}</div>`).join('')}
+function openEdit(k){
+  $('#pan').innerHTML=`<div class="grab"></div><div class="sh"><div><div class="grp">我的註記</div><h3>No.${k}</h3></div></div><label for="noteTa" class="sub" style="display:block;margin:10px 0 0">改成你自己的說法，存檔後手機和電腦都會更新。</label><textarea id="noteTa">${esc(note(k))}</textarea><div class="btns"><button class="big ghost" data-reset="${k}">恢復預設</button><button class="big" data-save="${k}">存檔</button></div>`;
+  $('#sheet').classList.add('open');setTimeout(()=>$('#noteTa').focus(),50);
+}
+function saveNote(k,v){S.notes=Object.assign({},S.notes);if(v===null)delete S.notes[k];else S.notes[k]=v.slice(0,500);put('notes',S.notes);closeSheet();render();toast('註記已存檔')}
+function toggle(key){
+  const ds=ymd(sel), p=plan(sel,phaseOf(ds),flowOf(ds)), t=[...p.m,...p.e,...p.b,...p.x].find(x=>x.key===key);if(!t)return;
+  const d=docOf(ds);d.phase=phaseOf(ds);if(d.phase==='pd')d.flow=flowOf(ds);
+  if(d.done[key])delete d.done[key];else d.done[key]=t.p;
+  put('d-'+ds,d);renderToday();
+}
+
+/* ---------- body figures ---------- */
+function smooth(P){const n=P.length,f=v=>v.toFixed(1);let d=`M${P[0][0]} ${P[0][1]}`;
+  for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
+    d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${p2[0]} ${p2[1]}`}
+  return d+'Z'}
+const mir=d=>d.replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g,(m,x,y)=>(200-x)+' '+y);
+const R=[[110,60],[122,71],[139,78],[149,90],[153,118],[156,158],[160,194],[163,221],[168,238],[166,258],[160,266],[153,259],[151,239],[150,222],[146,192],[142,160],[138,126],[134,108],[133,128],[127,164],[132,188],[140,212],[140,250],[133,290],[134,322],[127,366],[131,384],[124,393],[109,391],[108,372],[106,322],[106,290],[104,250],[100,232]];
+const BODYP=smooth([...R,...R.slice(0,-1).reverse().map(([x,y])=>[200-x,y])]);
+const INK='#4a3434';
+const LN=`stroke="${INK}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".75"`;
+const SK=`fill="#fdeee4" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"`;
+const both=d=>`<path d="${d}" ${LN}/><path d="${mir(d)}" ${LN}/>`;
+const FACE=both('M88 34 Q92 37 96 34')+'<path d="M100 38 Q98 46 101 48" '+LN+'/><path d="M95 54 Q100 56 105 54" '+LN+'/>';
+const BODY=`<path d="${BODYP}" ${SK}/><ellipse cx="100" cy="36" rx="21" ry="27" ${SK}/>`;
+const NOTE=(x,y,t,a)=>`<text x="${x}" y="${y}" font-size="12" fill="#7a6262" text-anchor="${a||'start'}">${t}</text>`;
+const SOLE='<path d="'+smooth([[110,372],[88,362],[80,330],[78,280],[76,225],[80,172],[88,140],[102,122],[124,118],[144,126],[154,150],[150,190],[136,238],[132,280],[138,330],[134,360]])+'" '+SK+'/><g '+SK+'><ellipse cx="141" cy="98" rx="14" ry="19"/><ellipse cx="116" cy="92" rx="10" ry="13"/><ellipse cx="98" cy="98" rx="9" ry="12"/><ellipse cx="84" cy="109" rx="8" ry="10.5"/><ellipse cx="74" cy="124" rx="6.5" ry="8.5"/></g><path d="M86 146 Q115 132 148 144" '+LN+'/><path d="M138 220 Q130 260 134 300" '+LN+'/><path d="M92 352 Q110 362 128 352" '+LN+'/>';
+const ANK='<path d="'+smooth([[224,20],[218,110],[214,200],[216,296],[210,350],[226,373],[300,376],[372,373],[386,360],[376,345],[340,334],[292,318],[262,294],[260,240],[262,130],[266,20]])+'" '+SK+'/><path d="M228 318 Q238 304 249 318 Q244 330 236 330 Q228 328 228 318" '+LN+'/><path d="M300 372 Q285 360 262 366" '+LN+'/><path d="M346 346 Q352 356 350 368 M362 350 Q367 358 366 368" '+LN+'/><path d="M222 318 H215 M222 250 H215 M218.5 250 V318" stroke="#d9475f" stroke-width="1.2"/>'+NOTE(212,288,'四指','end')+NOTE(238,350,'內踝','middle');
+const HS='<path d="M160 312 L250 312 L264 400 L148 400Z"/><rect x="140" y="62" width="34" height="140" rx="17"/><rect x="177" y="40" width="36" height="160" rx="18"/><rect x="216" y="56" width="34" height="146" rx="17"/><rect x="252" y="96" width="28" height="112" rx="14"/><path d="M146 298 Q118 262 92 222 Q82 200 96 192 Q110 186 122 206 L152 246Z"/><path d="M138 170 L284 172 Q290 240 270 292 Q258 318 248 322 L162 322 Q142 312 136 282 Q130 230 138 170Z"/>';
+const HAND=`<g fill="#fdeee4" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round">${HS}</g><g fill="#fdeee4">${HS}</g>`+'<path d="M148 196 Q205 214 270 200" '+LN+'/><path d="M152 222 Q200 232 250 226" '+LN+'/><path d="M164 206 Q150 250 172 300" '+LN+'/><path d="M157 108 h12 M157 160 h12 M195 92 h12 M195 150 h12 M233 104 h12 M233 156 h12 M259 136 h12 M259 176 h12" '+LN+' opacity=".45"/><path d="M162 322 Q205 332 250 322" stroke="#d9475f" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/><path d="M190 334 V398 M220 334 V398" '+LN+' opacity=".4"/>'+NOTE(150,330,'腕橫紋','end')+NOTE(284,262,'小指側');
+const FIG=[
+ BODY+'<path d="M79 32 Q78 9 100 9 Q122 9 121 32 Q113 19 100 19 Q87 19 79 32Z" fill="#6f6868" stroke="'+INK+'" stroke-width="1.4"/>'+FACE+both('M86 82 Q93 86 99 84')+both('M104 116 Q118 130 133 120')+'<ellipse cx="100" cy="168" rx="2.4" ry="3.4" '+LN+'/>'+both('M128 204 Q114 220 102 232')+both('M113 286 Q120 280 127 286 Q128 296 120 300 Q113 296 113 286')+both('M156 170 Q154 162 150 158'),
+ BODY+'<path d="M80 18 Q100 4 120 18 Q124 34 121 46 Q100 52 79 46 Q76 32 80 18Z" fill="#6f6868" stroke="'+INK+'" stroke-width="1.4"/><path d="M100 72 V222" '+LN+'/>'+both('M108 96 Q126 98 128 116 Q124 132 110 128')+both('M101 222 Q118 240 138 230')+both('M110 304 Q119 300 128 304')+both('M150 160 Q154 166 156 172'),
+ SOLE, ANK, HAND
+];
+const VB=['-70 0 340 400','-70 0 340 400','-10 70 240 320','150 0 260 400','20 20 380 380'];
+const ZL=[1,1.5,2,3];let ZM=[0,0,0,0,0];
+function ptSvg(id){const p=PT[id],fav=S.fav.includes(id),n=p.o.length,r=6,side=p.lx>p.x?1:-1,half=(n*13)/2;
+  const dots=p.o.map((k,i)=>`<circle cx="${p.x+(i-(n-1)/2)*13}" cy="${p.y}" r="${r}" fill="var(${OIL[k].k})" stroke="#fff" stroke-width="1.8"/>`).join('');
+  const t=(fav?'★':'')+p.n, w=[...t].length*14+18, rx=side>0?p.lx:p.lx-w;
+  return `<g class="pt ${fav?'fav':''}" data-p="${id}" role="button" tabindex="0" aria-label="${esc(p.n)}"><circle class="hit" cx="${p.x}" cy="${p.y}" r="18"/><path d="M${p.x+side*(half+2)} ${p.y}H${p.lx}" stroke="#d9475f" stroke-width="1.3"/>${dots}<rect x="${rx}" y="${p.y-12}" width="${w}" height="24" rx="12" fill="#d9475f"/><text x="${rx+w/2}" y="${p.y+5}" text-anchor="middle">${esc(t)}</text></g>`}
+function renderMap(){
+  $('#views').innerHTML=FIG.map((f,i)=>`<figure id="fig${i}"><div class="zw" style="--z:${ZL[ZM[i]]}"><svg viewBox="${VB[i]}" preserveAspectRatio="xMidYMid meet">${f}${Object.keys(PT).filter(k=>PT[k].v===i).map(ptSvg).join('')}</svg></div><figcaption>${VIEWS[i]}</figcaption></figure>`).join('');
+  $('#vtabs').innerHTML=VIEWS.map((v,i)=>`<button data-i="${i}" aria-pressed="${i===curView}">${v.split('（')[0]}</button>`).join('');
+  $('#views').scrollLeft=curView*$('#views').clientWidth;
+  zoomUi();renderPlist();
+}
+function zoomUi(){const z=ZM[curView];$('#zin').disabled=z>=ZL.length-1;$('#zout').disabled=z<=0;$('#zlv').textContent=ZL[z]+'×'}
+function zoom(d){
+  const i=curView,nz=Math.max(0,Math.min(ZL.length-1,ZM[i]+d));if(nz===ZM[i])return;
+  const zw=$('#fig'+i+' .zw'),cx=(zw.scrollLeft+zw.clientWidth/2)/zw.scrollWidth,cy=(zw.scrollTop+zw.clientHeight/2)/zw.scrollHeight;
+  ZM[i]=nz;zw.style.setProperty('--z',ZL[nz]);
+  zw.scrollLeft=cx*zw.scrollWidth-zw.clientWidth/2;zw.scrollTop=cy*zw.scrollHeight-zw.clientHeight/2;zoomUi();
+}
+let curView=0;
+function renderPlist(){
+  $('#plist').innerHTML=Object.keys(PT).filter(k=>PT[k].v===curView).map(k=>{const p=PT[k];return `<button class="prow" data-p="${k}"><span class="top"><span class="dots">${p.o.map(o=>`<i style="background:var(${OIL[o].k})"></i>`).join('')}</span><span class="star ${S.fav.includes(k)?'on':''}">${S.fav.includes(k)?'★':'☆'}</span></span><span class="nm">${esc(p.n)}</span><small>${esc(p.f)}${p.fn?`<br><b class="rule">${esc(p.st.n)}＋${p.fn} 指</b>`:''}</small></button>`}).join('')+`<button class="prow add" id="addPt"><span class="plus">＋</span><span class="nm">新增穴位</span><small>先在上面的圖點一下放位置</small></button>`;
+}
+
+
+/* ---------- sheet & timer ---------- */
+let tmr=null;
+function stopTimer(){if(tmr){clearInterval(tmr.iv);tmr=null}}
+function pressCount(id){let n=0;for(const d of Object.values(S.days))n+=Number((d.press||{})[id])||0;return n}
+function ringHtml(id,sec){const C=2*Math.PI*78;return `<div class="ring" data-ring="${id}"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="78" fill="none" stroke="var(--line)" stroke-width="8"/><circle class="arc" cx="85" cy="85" r="78" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><div><div class="n">${sec}</div><div class="l">秒</div></div></div>`}
+function startTimer(id,box){
+  stopTimer();
+  const sec=PT[id].s, C=2*Math.PI*78, arc=box.querySelector('.arc'), num=box.querySelector('.n'), lab=box.querySelector('.l');
+  const t0=Date.now();lab.textContent='按住，慢慢呼吸';
+  tmr={iv:setInterval(()=>{
+    const left=Math.max(0,sec-(Date.now()-t0)/1000);
+    num.textContent=Math.ceil(left);arc.style.strokeDashoffset=C*(1-left/sec);
+    if(left<=0){stopTimer();lab.textContent='完成';try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+      const d=docOf(ymd(today()));d.press[id]=(Number(d.press[id])||0)+1;put('d-'+ymd(today()),d);
+      toast(PT[id].n+' 練習完成，累計 '+pressCount(id)+' 次');
+      const cn=box.closest('[data-card]')?.querySelector('.cnt');if(cn)cn.textContent='累計練習 '+pressCount(id)+' 次';
+    }},100)};
+}
+function closeUp(id){
+  const p=PT[id],st=p.st&&p.fn?p.st:null;
+  const xs=[p.x].concat(st?[st.x]:[]),ys=[p.y].concat(st?[st.y]:[]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
+  const size=Math.max(80,span*2.2+40),x0=cx-size/2,y0=cy-size/2,fs=size*0.055;
+  let ruler='';
+  if(st){
+    const dx=p.x-st.x,dy=p.y-st.y,dist=Math.hypot(dx,dy)||1,ang=Math.atan2(dy,dx)*180/Math.PI,seg=dist/p.fn,L=Math.max(seg*2.8,size*0.22);
+    let fingers='';for(let i=0;i<p.fn;i++){const a=i*seg+seg*0.06;fingers+=`<rect x="${a}" y="${-L/2}" width="${seg*0.88}" height="${L}" rx="${seg*0.44}" fill="#f3d6c3" stroke="#4a3434" stroke-width="${size*0.004}"/><rect x="${a+seg*0.2}" y="${L/2-seg*0.75}" width="${seg*0.48}" height="${seg*0.55}" rx="${seg*0.18}" fill="#fff" stroke="#4a3434" stroke-width="${size*0.003}"/><text x="${a+seg*0.44}" y="${-L/2-fs*0.4}" font-size="${fs}" text-anchor="middle" fill="#4a3434" transform="rotate(${-ang} ${a+seg*0.44} ${-L/2-fs*0.7})">${i+1}</text>`}
+    ruler=`<g opacity=".92" transform="translate(${st.x} ${st.y}) rotate(${ang})">${fingers}</g><circle cx="${st.x}" cy="${st.y}" r="${size*0.018}" fill="#d9475f"/><text x="${st.x}" y="${st.y+fs*1.8}" font-size="${fs}" text-anchor="middle" fill="#d9475f" font-weight="700" paint-order="stroke" stroke="#fffaf6" stroke-width="${fs*0.3}">起點</text>`;
+  }
+  const dot=`<circle cx="${p.x}" cy="${p.y}" r="${size*0.03}" fill="${p.o.length?`var(${OIL[p.o[0]].k})`:'#d9475f'}" stroke="#fff" stroke-width="${size*0.01}"/><circle cx="${p.x}" cy="${p.y}" r="${size*0.055}" fill="none" stroke="#d9475f" stroke-width="${size*0.006}" opacity=".6"/>`;
+  return `<div class="cu"><svg viewBox="${x0} ${y0} ${size} ${size}" role="img" aria-label="${esc(p.n)}${st?'，從'+esc(st.n)+'量 '+p.fn+' 指':''}的放大圖">${FIG[p.v]}${ruler}${dot}</svg></div>`+
+   (st?`<div class="steps"><div><i>1</i><span>起點：${esc(st.n)}。</span></div><div><i>2</i><span>量：手指併攏橫放，往穴位方向量 ${p.fn} 指寬（用你自己的手指）。</span></div><div><i>3</i><span>按：${esc(p.h)}</span></div></div>`:'');
+}
+function openPt(id){
+  const p=PT[id],fav=S.fav.includes(id);
+  $('#pan').innerHTML=`<div class="grab"></div><div data-card="${id}"><div class="sh"><div><div class="grp">${esc(p.g)}${p.c?'・我新增的':''}</div><h3>${esc(p.n)}</h3></div><button class="favbtn ${fav?'on':''}" data-fav="${id}">${fav?'★ 已收藏':'☆ 收藏'}</button></div>
+  ${closeUp(id)}
+  <div class="kv"><div><b>怎麼找</b>${esc(p.f)}</div>${p.st&&p.fn?'':`<div><b>怎麼按</b>${esc(p.h)}</div>`}${p.o.length?`<div><b>用哪一支</b><span class="ochips">${p.o.map(k=>`<span style="background:var(${OIL[k].k})">${OIL[k].n}</span>`).join('')}</span>${p.o.filter(k=>NOTE_DEF[k]).map(noteBox).join('')}</div>`:''}</div>
+  ${ringHtml(id,p.s)}<button class="big" data-go="${id}">開始計時 ${p.s} 秒</button><p class="cnt">累計練習 ${pressCount(id)} 次</p>
+  ${p.c?`<div class="btns" style="margin-top:12px"><button class="big ghost" data-cedit="${id}">編輯</button><button class="big ghost danger" data-cdel="${id}">刪除</button></div>`:''}</div>`;
+  $('#sheet').classList.add('open');
+}
+function closeSheet(){stopTimer();$('#sheet').classList.remove('open')}
+function toggleFav(id){
+  const i=S.fav.indexOf(id);if(i<0)S.fav.push(id);else S.fav.splice(i,1);
+  put('fav',{ids:S.fav});toast(i<0?'已加入收藏':'已移出收藏');
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{const on=S.fav.includes(id);b.classList.toggle('on',on);b.textContent=on?'★ 已收藏':'☆ 收藏'});
+  renderMap();renderFav();
+}
+const GROUPS=['頭','胸口','腹部','腿','肩頸背','腳','手腕'];
+const VG=['胸口','肩頸背','腳','腳','手腕'];
+const BUILT=new Set(Object.keys(PT));
+const LXR=[[100,22,178],[100,22,178],[112,40,190],[238,170,330],[205,110,330]];
+function cleanCP(v){if(!v||typeof v!=='object')return null;const num=(x,a,b)=>{x=Number(x);return isFinite(x)?Math.min(b,Math.max(a,x)):null};
+  const vv=num(v.v,0,4),x=num(v.x,-80,420),y=num(v.y,-20,420);if(vv===null||x===null||y===null)return null;vv;
+  const str=(t,n)=>String(t==null?'':t).slice(0,n);const o=Array.isArray(v.o)?v.o.filter(k=>OIL[k]).slice(0,6):[];
+  const c=LXR[Math.round(vv)];const p={n:str(v.n,12)||'未命名',g:GROUPS.includes(v.g)?v.g:VG[vv],v:Math.round(vv),x,y,lx:x>=c[0]?c[2]:c[1],o,f:str(v.f,200),h:str(v.h,200)||'指腹按壓 5–8 秒',s:num(v.s,3,60)||8,c:1};
+  if(v.st&&typeof v.st==='object'){const sx=num(v.st.x,-80,420),sy=num(v.st.y,-20,420),fn=num(v.fn,1,8);if(sx!==null&&sy!==null&&fn){p.st={x:sx,y:sy,n:str(v.st.n,20)||'起點'};p.fn=Math.round(fn)}}
+  return p}
+function applyCP(){for(const k of Object.keys(PT))if(!BUILT.has(k))delete PT[k];for(const[k,v]of Object.entries(S.cp||{})){const p=cleanCP(v);if(p&&/^c[a-z0-9]{4,16}$/.test(k))PT[k]=p}}
+function saveCP(id,obj){S.cp=Object.assign({},S.cp);if(obj)S.cp[id]=obj;else delete S.cp[id];applyCP();saveLocal();
+  if(live){const ref=db.doc(base+'/cp-'+id);queue['cp-'+id]=(queue['cp-'+id]||Promise.resolve()).then(()=>obj?ref.set(obj):ref.delete()).catch(()=>setSync('err'))}
+  if(view==='map')renderMap();if(view==='log')renderLog();renderFav()}
+let place=null,draft=null,delArm=null;
+function setPlace(mode){place=mode;const on=!!mode;$('#placeBar').classList.toggle('on',on);document.querySelector('.stage').classList.toggle('placing',on);
+  if(on)$('#placeTx').textContent=mode==='st'?'在圖上點「量的起點」，例如骨頭或肚臍':'在圖上點一下，放新穴位的位置（可先切換正面、背面等）'}
+function svgPt(e){const svg=e.target.closest('svg');const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const r=pt.matrixTransform(svg.getScreenCTM().inverse());return{x:Math.round(r.x),y:Math.round(r.y)}}
+function openForm(){
+  const d=draft;const oil=Object.keys(OIL).map(k=>`<label><input type="checkbox" name="o" value="${k}" ${d.o.includes(k)?'checked':''}>${k==='br'?'刷':k}</label>`).join('');
+  $('#pan').innerHTML=`<div class="grab"></div><div class="sh"><div><div class="grp">${d.id?'編輯穴位':'新增穴位'}・${VIEWS[d.v].split('（')[0]}</div><h3>${esc(d.n||'新穴位')}</h3></div></div>
+  <form class="fm" id="cpForm">
+    <label>名稱<input id="cpN" maxlength="12" required value="${esc(d.n)}" placeholder="例如：合谷"></label>
+    <label>屬於哪一區<select id="cpG">${GROUPS.map(g=>`<option ${g===d.g?'selected':''}>${g}</option>`).join('')}</select></label>
+    <label>怎麼找<textarea id="cpF" maxlength="200" placeholder="例如：虎口，拇指和食指骨頭交會處">${esc(d.f)}</textarea></label>
+    <label>怎麼按<textarea id="cpH" maxlength="200" placeholder="例如：拇指按壓 5–8 秒">${esc(d.h)}</textarea></label>
+    <div class="row2"><label>按幾秒<input id="cpS" type="number" min="3" max="60" inputmode="numeric" value="${d.s}"></label><label>指寬幾指<input id="cpFn" type="number" min="1" max="8" inputmode="numeric" value="${d.fn||''}" placeholder="選填"></label></div>
+    <label>量的起點名稱<input id="cpSt" maxlength="20" value="${esc(d.stn||'')}" placeholder="選填，例如：腕橫紋"></label>
+    <button type="button" class="big ghost" id="cpPickSt">${d.st?'✓ 已在圖上標起點，重新標':'在圖上點起點（選填）'}</button>
+    <div><div style="font-size:14px;color:var(--mut);margin-bottom:6px">用哪一支（可複選）</div><div class="oilck">${oil}</div></div>
+    <button type="button" class="big ghost" id="cpMove">重新選位置</button>
+    <div class="btns"><button type="button" class="big ghost" id="cpCancel">取消</button><button type="submit" class="big">存檔</button></div>
+  </form>`;
+  $('#sheet').classList.add('open');
+}
+function readForm(){const d=draft;d.n=$('#cpN').value.trim();d.g=$('#cpG').value;d.f=$('#cpF').value.trim();d.h=$('#cpH').value.trim();d.s=Number($('#cpS').value)||8;d.fn=Number($('#cpFn').value)||0;d.stn=$('#cpSt').value.trim();d.o=[...document.querySelectorAll('#cpForm input[name=o]:checked')].map(i=>i.value)}
+function startAdd(){draft={id:null,v:curView,x:null,y:null,n:'',g:VG[curView],f:'',h:'',s:8,fn:0,stn:'',st:null,o:[]};setPlace('pt');document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'center'})}
+function editCP(id){const p=PT[id];draft={id,v:p.v,x:p.x,y:p.y,n:p.n,g:p.g,f:p.f,h:p.h,s:p.s,fn:p.fn||0,stn:p.st?p.st.n:'',st:p.st?{x:p.st.x,y:p.st.y}:null,o:p.o.slice()};openForm()}
+function renderFix(){
+  const fv=S.fixFav||[];const list=[...FIX.filter(f=>fv.includes(f.id)),...FIX.filter(f=>!fv.includes(f.id))];
+  $('#fixg').innerHTML=list.map(f=>`<button class="fixt" data-fix="${f.id}">${fv.includes(f.id)?'<span class="fs" aria-label="已收藏">★</span>':''}<b>${f.n}</b><small>${f.sub}</small><span class="dots">${fixOil(f,flowOf(ymd(today()))).map(o=>`<i style="background:var(${OIL[o].k})"></i>`).join('')}</span></button>`).join('');
+}
+function openFix(id){
+  const f=FIXM[id],o=fixOil(f,flowOf(ymd(today()))),fv=(S.fixFav||[]).includes(id),ds=ymd(today()),added=((S.days[ds]||{}).extra||[]).includes(id);
+  $('#pan').innerHTML=`<div class="grab"></div><div class="fx"><div class="sh"><div><div class="grp">想解決</div><h3>${f.n}</h3></div><button class="favbtn ${fv?'on':''}" data-fixfav="${id}">${fv?'★ 已收藏':'☆ 收藏'}</button></div>
+  <h4>用哪一支</h4><span class="ochips">${o.map(k=>`<span style="background:var(${OIL[k].k})">${OIL[k].n}</span>`).join('')}</span>${f.o?'':'<div class="sub" style="margin:6px 0 0">依「今天」選的經血量：量多用 52，量少用 25。</div>'}
+  <h4>按哪裡（${f.area}）</h4>${f.p.filter(x=>PT[x]).map(x=>`<button class="prow2" data-p="${x}"><span>${esc(PT[x].n)}<small>${esc(PT[x].g)}${PT[x].fn?'・'+esc(PT[x].st.n)+'＋'+PT[x].fn+' 指':''}</small></span><span class="go">看特寫 ›</span></button>`).join('')}
+  <h4>怎麼做・${f.when}</h4><ol>${f.how.map(t=>`<li>${t}</li>`).join('')}</ol>
+  <span class="src">${f.src}</span>
+  <div class="warn" style="margin-top:12px">${f.doc}</div>
+  <button class="big" style="margin-top:14px" data-fixadd="${id}" ${added?'disabled':''}>${added?'已加入今天':'加入今天'}</button></div>`;
+  $('#sheet').classList.add('open');
+}
+function openBackup(){
+  const data=JSON.stringify({app:'liaoyu-helper',v:1,at:new Date().toISOString(),S});
+  $('#pan').innerHTML=`<div class="grab"></div><div class="sh"><div><div class="grp">紀錄只存在這台裝置的瀏覽器</div><h3>備份與搬家</h3></div></div>
+  <p class="sub" style="margin:10px 0 0">換手機、清除瀏覽器資料前，先在這裡匯出。要搬到另一台裝置，在那台的這裡匯入。</p>
+  <div class="btns" style="margin-top:12px"><button class="big" id="bkDl">下載備份檔</button><button class="big ghost" id="bkCopy">複製備份文字</button></div>
+  <label class="sub" for="bkIn" style="display:block;margin:16px 0 0">匯入：選擇備份檔，或把備份文字貼在下面</label>
+  <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="margin:8px 0;font-size:16px">
+  <textarea id="bkIn" placeholder="貼上備份文字"></textarea>
+  <button class="big" id="bkGo">匯入（會取代這台裝置目前的紀錄）</button>`;
+  $('#sheet').classList.add('open');
+  $('#bkDl').onclick=()=>{const b=new Blob([data],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='按摩小幫手備份-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+  $('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast('已複製，貼到記事本或另一台裝置')}catch(e){$('#bkIn').value=data;$('#bkIn').select();toast('請手動複製下方文字')}};
+  $('#bkFile').onchange=async e=>{const f=e.target.files[0];if(f)$('#bkIn').value=await f.text()};
+  $('#bkGo').onclick=()=>{try{const j=JSON.parse($('#bkIn').value);if(!j||j.app!=='liaoyu-helper'||typeof j.S!=='object')throw 0;const n=j.S;
+    const T={phase:PH[n.phase]?n.phase:'n',flow:n.flow==='lo'?'lo':'hi',fav:Array.isArray(n.fav)?n.fav.filter(x=>typeof x==='string'):[],fixFav:Array.isArray(n.fixFav)?n.fixFav.filter(x=>FIXM[x]):[],notes:{},cp:{},days:{}};
+    for(const k of Object.keys(NOTE_DEF))if(n.notes&&typeof n.notes[k]==='string')T.notes[k]=n.notes[k].slice(0,500);
+    for(const[k,v]of Object.entries(n.cp||{}))if(/^c[a-z0-9]{4,16}$/.test(k)&&cleanCP(v))T.cp[k]=v;
+    for(const[d,v]of Object.entries(n.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&v&&typeof v==='object')T.days[d]={done:typeof v.done==='object'&&v.done?v.done:{},press:typeof v.press==='object'&&v.press?v.press:{},phase:PH[v.phase]?v.phase:undefined,flow:v.flow==='lo'?'lo':(v.flow==='hi'?'hi':undefined),extra:Array.isArray(v.extra)?v.extra.filter(x=>FIXM[x]):undefined};
+    S=Object.assign(S,T);applyCP();saveLocal();closeSheet();render();toast('匯入完成')}catch(e){toast('看不懂這份備份，請確認是小幫手匯出的')}};
+}
+let hairT=null,actx=null;
+function hairPrime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0.0001;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+0.05)}catch(e){}}
+function hairAlarm(){try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
+  try{if(actx){if(actx.state==='suspended')actx.resume();for(let i=0;i<3;i++){const t=actx.currentTime+i*0.6,o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+0.5)}}}catch(e){}
+  const h=$('#hair');h.classList.add('ding');setTimeout(()=>h.classList.remove('ding'),2400);toast('梳油頭靜置時間到，可以去洗頭了')}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+
+/* ---------- favorites ---------- */
+function renderFav(){
+  const b=$('#favBox');
+  const FV=S.fav.filter(id=>PT[id]);if(!FV.length){b.innerHTML=`<div class="empty"><svg viewBox="0 0 120 90"><path d="M60 10l9 19 21 2-16 14 5 21-19-11-19 11 5-21-16-14 21-2z" fill="var(--card)" stroke="var(--line)" stroke-width="2"/></svg><p>還沒有收藏。<br>到「部位」點一個穴位，按「☆ 收藏」。</p><button class="big ghost" data-v="map" style="max-width:240px">去看部位</button></div>`;return}
+  b.innerHTML=`<div class="deck" id="deck">${FV.map(id=>{const p=PT[id];return `<div class="fcard" data-card="${id}"><div class="sh"><div><div class="grp">${esc(p.g)}・${p.o.map(k=>k==='br'?'刷':k).join('、')}</div><h3>${esc(p.n)}</h3></div><button class="favbtn on" data-fav="${id}" aria-label="取消收藏">★</button></div><div class="where">${esc(p.f)}</div><div class="how">${esc(p.h)}</div>${ringHtml(id,p.s)}<button class="big" data-go="${id}">開始計時 ${p.s} 秒</button><p class="cnt">累計練習 ${pressCount(id)} 次</p></div>`}).join('')}</div>
+  <div class="deckctl"><button id="dp" aria-label="上一張">‹</button><span id="dpos">1 / ${FV.length}</span><button id="dn" aria-label="下一張">›</button></div>`;
+  const dk=$('#deck');
+  const pos=()=>Math.round(dk.scrollLeft/(dk.firstElementChild.offsetWidth+12));
+  dk.addEventListener('scroll',()=>{$('#dpos').textContent=(pos()+1)+' / '+FV.length;stopTimer()},{passive:true});
+  const go=n=>{const c=dk.children[Math.max(0,Math.min(FV.length-1,pos()+n))];c&&c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};
+  $('#dp').onclick=()=>go(-1);$('#dn').onclick=()=>go(1);
+}
+
+/* ---------- log ---------- */
+let range=30;
+function renderLog(){
+  const T=today(), from=addD(T,-(range-1));
+  const part={},prac={},oil={},fixc={};let tasks=0,done=0;
+  for(const[ds,d]of Object.entries(S.days)){
+    const dt=parse(ds);if(dt<from||dt>T)continue;
+    for(const[k,pts]of Object.entries(d.done||{})){done++;
+      (Array.isArray(pts)?pts:[]).forEach(x=>{if(PT[x])part[x]=(part[x]||0)+1});
+      (k.split('-')[1].match(/br|\d\d/g)||[]).forEach(o=>{if(OIL[o])oil[o]=(oil[o]||0)+1});
+      if(k.startsWith('x-')){const fid=k.split('-')[2];if(FIXM[fid])fixc[fid]=(fixc[fid]||0)+1}
+    }
+    for(const[x,n]of Object.entries(d.press||{}))if(PT[x])prac[x]=(prac[x]||0)+(Number(n)||0);
+  }
+  for(let d=new Date(from);d<=T;d=addD(d,1)){const p=plan(d,phaseOf(ymd(d)),flowOf(ymd(d)));tasks+=p.m.length+p.e.length+p.b.length+p.x.length}
+  let streak=0;for(let d=new Date(T);;d=addD(d,-1)){const v=S.days[ymd(d)];const has=v&&(Object.keys(v.done||{}).length||Object.keys(v.press||{}).length);if(has)streak++;else if(ymd(d)!==ymd(T))break;if(streak>400||d<addD(T,-400))break}
+  const totalPrac=Object.values(prac).reduce((a,b)=>a+b,0);
+  $('#kpis').innerHTML=`<div class="kpi"><b>${streak}</b><span>連續天數</span></div><div class="kpi"><b>${tasks?Math.round(done/tasks*100):0}%</b><span>${range} 天完成率</span></div><div class="kpi"><b>${totalPrac}</b><span>收藏練習次數</span></div>`;
+  const ids=Object.keys(PT).sort((a,b)=>((part[b]||0)+(prac[b]||0))-((part[a]||0)+(prac[a]||0)));
+  const mx=Math.max(1,...ids.map(k=>(part[k]||0)+(prac[k]||0)));
+  $('#bars').innerHTML=ids.map(k=>{const a=part[k]||0,b=prac[k]||0;return `<div class="bar"><span>${esc(PT[k].n.split('・')[0])}</span><span class="tr"><i style="width:${a/mx*100}%;background:var(--acc)"></i><i style="width:${b/mx*100}%;background:var(--c19)"></i></span><em>${a+b}</em></div>`}).join('');
+  const any=ids.some(k=>(part[k]||0)+(prac[k]||0));
+  const low=ids.filter(k=>((part[k]||0)+(prac[k]||0))===0).map(k=>PT[k].n);
+  $('#lowNote').textContent=!any?'還沒有紀錄。到「今天」打勾，或在「收藏」用計時器練習，這裡就會開始累積。':low.length?'這段時間還沒按到：'+low.join('、')+'。':'每個部位這段時間都有照顧到。';
+  const om=Math.max(1,...Object.values(oil));
+  const fm=Math.max(1,...Object.values(fixc));const fk=Object.keys(fixc).sort((a,b)=>fixc[b]-fixc[a]);
+  $('#fixBars').innerHTML=fk.length?fk.map(k=>`<div class="bar"><span>${FIXM[k].n.split('・')[0]}</span><span class="tr"><i style="width:${fixc[k]/fm*100}%;background:var(--acc)"></i></span><em>${fixc[k]}</em></div>`).join(''):'<p class="sub" style="margin:0">還沒有。從「想解決」加入今天並打勾後會出現在這裡。</p>';
+  $('#oilBars').innerHTML=Object.keys(OIL).map(k=>`<div class="bar"><span>${k==='br'?'經絡刷':'No.'+k}</span><span class="tr"><i style="width:${(oil[k]||0)/om*100}%;background:var(${OIL[k].k})"></i></span><em>${oil[k]||0}</em></div>`).join('');
+  $('#g30').innerHTML=[...Array(30)].map((_,i)=>{const d=addD(T,i-29),r=dayRatio(ymd(d));return `<i title="${d.getMonth()+1}/${d.getDate()}" style="${r?`background:color-mix(in srgb,var(--acc) ${Math.round(25+r*75)}%,var(--card))`:''}"></i>`}).join('');
+}
+
+
+/* ---------- nav & events ---------- */
+let view='today';
+function show(v){view=v;$('#phase').hidden=v!=='today';document.documentElement.dataset.tab=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  $('#main').scrollTop=0;stopTimer();
+  if(v==='fix')renderFix();if(v==='map')renderMap();if(v==='fav')renderFav();if(v==='log')renderLog();if(v==='today')renderToday();
+  try{history.replaceState(null,'','#'+v)}catch(e){}}
+function renderPhase(){document.querySelectorAll('#phase button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.phase))}
+function render(){renderPhase();renderOils();if(view==='today')renderToday();if(view==='map')renderMap();if(view==='fav')renderFav();if(view==='log')renderLog()}
+
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('#phase').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.phase=b.dataset.p;
+  const ds=ymd(today());if(S.days[ds]){S.days[ds].phase=S.phase;put('d-'+ds,S.days[ds])}
+  put('set',{phase:S.phase,flow:S.flow||'hi'});render();toast('切換為'+PH[S.phase])});
+$('#prev').onclick=()=>{sel=addD(sel,-1);renderToday()};
+$('#next').onclick=()=>{sel=addD(sel,1);renderToday()};
+document.addEventListener('click',e=>{
+  if(place&&e.target.closest('#views svg')){const q=svgPt(e),vv=+e.target.closest('figure').id.slice(3);
+    if(place==='pt'){if(draft.v!==vv){draft.v=vv;draft.g=VG[vv];draft.st=null}draft.x=q.x;draft.y=q.y}else if(vv===draft.v){draft.st=q}else{toast('起點要在同一張圖上');return}
+    setPlace(null);openForm();return}
+  if(e.target.closest('#placeCancel')){setPlace(null);draft=null;return}
+  if(e.target.closest('#addPt')){startAdd();return}
+  if(e.target.closest('#cpCancel')){draft=null;closeSheet();return}
+  if(e.target.closest('#cpPickSt')){readForm();closeSheet();curView=draft.v;renderMap();setPlace('st');return}
+  if(e.target.closest('#cpMove')){readForm();closeSheet();setPlace('pt');return}
+  const ce=e.target.closest('[data-cedit]');if(ce){stopTimer();editCP(ce.dataset.cedit);return}
+  const cd=e.target.closest('[data-cdel]');if(cd){const id=cd.dataset.cdel;if(delArm!==id){delArm=id;cd.textContent='再按一次確認刪除';return}delArm=null;S.fav=S.fav.filter(x=>x!==id);put('fav',{ids:S.fav});saveCP(id,null);closeSheet();toast('已刪除');return}
+  const fx=e.target.closest('[data-fix]');if(fx){openFix(fx.dataset.fix);return}
+  const ff=e.target.closest('[data-fixfav]');if(ff){const id=ff.dataset.fixfav;const a=new Set(S.fixFav||[]);a.has(id)?a.delete(id):a.add(id);S.fixFav=[...a];put('fixfav',{ids:S.fixFav});renderFix();openFix(id);return}
+  const fa=e.target.closest('[data-fixadd]');if(fa){const id=fa.dataset.fixadd,ds=ymd(today()),d=docOf(ds);d.phase=phaseOf(ds);d.extra=[...new Set([...(d.extra||[]),id])];put('d-'+ds,d);fa.disabled=true;fa.textContent='已加入今天';toast('已加入今天的清單');return}
+  const xd=e.target.closest('[data-xdel]');if(xd){const id=xd.dataset.xdel,ds=ymd(sel),d=docOf(ds);d.extra=(d.extra||[]).filter(x=>x!==id);for(const k of Object.keys(d.done))if(k.endsWith('-'+id)&&k.startsWith('x-'))delete d.done[k];put('d-'+ds,d);renderToday();return}
+  const fb=e.target.closest('[data-fl]');if(fb){const ds=ymd(sel);S.flow=fb.dataset.fl;const d=docOf(ds);d.phase=phaseOf(ds);d.flow=S.flow;put('d-'+ds,d);put('set',{phase:S.phase,flow:S.flow});renderToday();toast(S.flow==='lo'?'改用 25（量少）':'改用 52（量多）');return}
+  const t=e.target.closest('[data-k]');if(t){toggle(t.dataset.k);return}
+  const w=e.target.closest('#week button');if(w){sel=parse(w.dataset.d);renderToday();return}
+  const ed=e.target.closest('[data-edit]');if(ed){stopTimer();openEdit(ed.dataset.edit);return}
+  const sv=e.target.closest('[data-save]');if(sv){saveNote(sv.dataset.save,$('#noteTa').value.trim()||NOTE_DEF[sv.dataset.save]);return}
+  const rs=e.target.closest('[data-reset]');if(rs){saveNote(rs.dataset.reset,null);return}
+  if(e.target.closest('#sync')){openBackup();return}
+  if(e.target.closest('#hairGo')){const btn=$('#hairGo');if(hairT){clearInterval(hairT);hairT=null;btn.textContent='開始靜置計時 15 分鐘';return}hairPrime();const t0=Date.now();hairT=setInterval(()=>{const left=900-Math.floor((Date.now()-t0)/1000);if(left<=0){clearInterval(hairT);hairT=null;btn.textContent='時間到，可以去洗頭了';hairAlarm();return}btn.textContent='靜置中 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'（點一下取消）'},500);return}
+  const nm=e.target.closest('.fcard h3');if(nm){openPt(nm.closest('[data-card]').dataset.card);return}
+  const f=e.target.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return}
+  const g=e.target.closest('[data-go]');if(g){startTimer(g.dataset.go,g.parentElement);return}
+  const p=e.target.closest('[data-p]');if(p&&!p.closest('#phase')){openPt(p.dataset.p);return}
+  if(e.target.closest('#zin')){zoom(1);return}if(e.target.closest('#zout')){zoom(-1);return}
+  const vt=e.target.closest('#vtabs button');if(vt){curView=+vt.dataset.i;$('#fig'+curView).scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});return}
+  const r=e.target.closest('#rng button');if(r){range=+r.dataset.r;document.querySelectorAll('#rng button').forEach(x=>x.setAttribute('aria-pressed',x===r));renderLog();return}
+  const v=e.target.closest('.empty [data-v]');if(v)show(v.dataset.v);
+});
+document.addEventListener('submit',e=>{if(e.target.id!=='cpForm')return;e.preventDefault();readForm();const d=draft;
+  if(!d.n){$('#cpN').focus();return}if(d.x===null){toast('先在圖上點位置');closeSheet();setPlace('pt');return}
+  const id=d.id||('c'+Date.now().toString(36));const obj={n:d.n,g:d.g,v:d.v,x:d.x,y:d.y,o:d.o,f:d.f,h:d.h,s:d.s};
+  if(d.st&&d.fn){obj.st={x:d.st.x,y:d.st.y,n:d.stn||'起點'};obj.fn=d.fn}
+  saveCP(id,obj);draft=null;closeSheet();curView=obj.v;renderMap();toast(d.id?'已更新':'已新增「'+obj.n+'」')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const p=e.target.closest&&e.target.closest('.pt');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPt(p.dataset.p)}});
+$('#sheetBg').onclick=closeSheet;
+let sx=null;
+$('#slots').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('#slots').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70){sel=addD(sel,dx<0?1:-1);renderToday()}},{passive:true});
+$('#views').addEventListener('scroll',()=>{const v=$('#views'),i=Math.round(v.scrollLeft/v.clientWidth);if(i!==curView){curView=i;document.querySelectorAll('#vtabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));zoomUi();renderPlist()}},{passive:true});
+
+const h=location.hash.slice(1);
+applyCP();renderOils();show(['today','map','fav','log','fix','oil'].includes(h)?h:'today');renderPhase();
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}
+}
+</script>
+</body>
+</html>
